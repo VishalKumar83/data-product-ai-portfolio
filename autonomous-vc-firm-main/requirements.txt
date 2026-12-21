@@ -1,0 +1,4 @@
+crewai==1.14.7
+streamlit
+python-dotenv
+pandas

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Platform · Product Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen">
+    <div class="max-w-5xl mx-auto p-6 space-y-6">
+        <div class="flex items-center justify-between">
+            <h1 class="text-xl font-bold text-emerald-400">📊 Product Analytics</h1>
+            <div class="flex gap-3 text-sm">
+                <button id="refresh" class="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600">Refresh</button>
+                <a href="/" class="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700">← Back to interview</a>
+            </div>
+        </div>
+
+        <section>
+            <h2 class="text-sm uppercase tracking-wide text-slate-400 mb-2">Overall</h2>
+            <div id="kpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        </section>
+
+        <section>
+            <h2 class="text-sm uppercase tracking-wide text-slate-400 mb-1">A/B test: real-time feedback</h2>
+            <p class="text-xs text-slate-400 mb-2">A = feedback only at the end (control) · B = score and feedback after every answer (treatment). Sessions are randomly assigned.</p>
+            <div id="ab" class="overflow-x-auto"></div>
+        </section>
+
+        <section>
+            <h2 class="text-sm uppercase tracking-wide text-slate-400 mb-2">Resume personalisation: with vs without resume</h2>
+            <div id="resume" class="overflow-x-auto"></div>
+        </section>
+
+        <section>
+            <h2 class="text-sm uppercase tracking-wide text-slate-400 mb-2">Answer quality by difficulty level</h2>
+            <div id="levels" class="overflow-x-auto"></div>
+        </section>
+
+        <section>
+            <h2 class="text-sm uppercase tracking-wide text-slate-400 mb-2">By company–role combination (<span id="combo-count">0</span>)</h2>
+            <div id="combos" class="overflow-x-auto"></div>
+        </section>
+
+        <p class="text-xs text-slate-500">Completion = all 5 questions answered. Answer quality = average AI evaluation score (1–10). Engagement = answers per session and average answer length. Time-to-completion = minutes from start to last answer, completed sessions only.</p>
+    </div>
+
+    <script>
+        const fmt = (v, suffix = '') => (v === null || v === undefined) ? '—' : `${v}${suffix}`;
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        function tile(label, value) {
+            return `<div class="bg-slate-800 rounded-xl p-4 border border-slate-700">
+                <div class="text-xs text-slate-400">${label}</div>
+                <div class="text-2xl font-bold mt-1">${value}</div></div>`;
+        }
+
+        function table(headers, rows) {
+            return `<table class="w-full text-sm border border-slate-700 rounded-lg overflow-hidden">
+                <thead class="bg-slate-800 text-slate-300"><tr>${headers.map(h => `<th class="text-left px-3 py-2">${h}</th>`).join('')}</tr></thead>
+                <tbody>${rows.length ? rows.map(r => `<tr class="border-t border-slate-700">${r.map(c => `<td class="px-3 py-2">${c}</td>`).join('')}</tr>`).join('')
+                    : `<tr><td class="px-3 py-3 text-slate-500" colspan="${headers.length}">No data yet. Run some interviews first.</td></tr>`}</tbody></table>`;
+        }
+
+        const metricCols = ['Sessions', 'Completed', 'Completion rate', 'Avg answer score', 'Answers / session', 'Avg answer words', 'Avg minutes to complete'];
+        const metricRow = (m) => [m.sessions_started, m.sessions_completed, fmt(m.completion_rate_pct, '%'),
+            fmt(m.avg_answer_score), fmt(m.avg_answers_per_session), fmt(m.avg_answer_words), fmt(m.avg_minutes_to_complete)];
+
+        async function load() {
+            const d = await (await fetch('/api/analytics')).json();
+            const o = d.overall;
+            document.getElementById('kpis').innerHTML =
+                tile('Sessions started', o.sessions_started) +
+                tile('Completion rate', fmt(o.completion_rate_pct, '%')) +
+                tile('Avg answer score', fmt(o.avg_answer_score, ' / 10')) +
+                tile('Avg time to complete', fmt(o.avg_minutes_to_complete, ' min')) +
+                tile('Answers per session', fmt(o.avg_answers_per_session)) +
+                tile('Avg answer length', fmt(o.avg_answer_words, ' words')) +
+                tile('Company–role combos', d.company_role_combinations) +
+                tile('Difficulty changes', d.difficulty_level_changes);
+
+            document.getElementById('ab').innerHTML = table(['Variant', ...metricCols],
+                ['A', 'B'].map(v => [v === 'A' ? 'A · feedback at end' : 'B · live feedback', ...metricRow(d.by_variant[v])]));
+
+            if (d.by_resume) {
+                document.getElementById('resume').innerHTML = table(['Group', ...metricCols],
+                    [['With resume', ...metricRow(d.by_resume.with_resume)], ['Without resume', ...metricRow(d.by_resume.without_resume)]]);
+            }
+
+            document.getElementById('levels').innerHTML = table(['Level', 'Answers', 'Avg score'],
+                d.by_level.map(l => [`Level ${l.level}`, l.answers, fmt(l.avg_score)]));
+
+            document.getElementById('combo-count').textContent = d.company_role_combinations;
+            document.getElementById('combos').innerHTML = table(['Company', 'Role', ...metricCols],
+                d.by_company_role.map(c => [esc(c.company), esc(c.position), ...metricRow(c)]));
+        }
+
+        document.getElementById('refresh').addEventListener('click', load);
+        load();
+    </script>
+</body>
+</html>

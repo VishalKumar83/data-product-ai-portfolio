@@ -3,112 +3,286 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic AI Interviewer</title>
+    <title>Adaptive AI Interview Platform</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans h-screen flex flex-col">
 
     <header class="bg-slate-800 border-b border-slate-700 p-4 shadow-md">
         <div class="max-w-4xl mx-auto space-y-3">
-            <div class="flex items-center gap-2">
-                <span class="text-2xl">💼</span>
-                <h1 class="text-lg font-bold tracking-wide text-emerald-400">Universal Interview Simulator</h1>
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">💼</span>
+                    <h1 class="text-lg font-bold tracking-wide text-emerald-400">Adaptive AI Interview Platform</h1>
+                </div>
+                <a href="/analytics" target="_blank" class="text-xs text-emerald-300 hover:underline">📊 Analytics dashboard</a>
             </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-                <input id="company-input" type="text" placeholder="Company (e.g., Google, Netflix)" value="Google" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
-                <input id="position-input" type="text" placeholder="Position (e.g., Frontend Engineer)" value="Software Engineer" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
-                <input id="url-input" type="text" placeholder="Context URL (Blog, Wiki, JD)" value="https://www.levels.fyi/blog/google-interview-process.html" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500">
+
+            <!-- Setup panel -->
+            <div id="setup-panel" class="space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                    <input id="company-input" type="text" placeholder="Company (e.g., Google)" value="Google" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500">
+                    <input id="position-input" type="text" placeholder="Role (e.g., Product Analyst)" value="Software Engineer" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500">
+                    <input id="url-input" type="text" placeholder="Context URL (blog, JD)" value="https://www.levels.fyi/blog/google-interview-process.html" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500">
+                    <select id="level-input" class="bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500">
+                        <option value="1">Start: Level 1 · Easy</option>
+                        <option value="2" selected>Start: Level 2 · Medium</option>
+                        <option value="3">Start: Level 3 · Hard</option>
+                    </select>
+                </div>
+                <div class="border border-dashed border-slate-600 rounded-lg p-3 space-y-2">
+                    <div class="flex flex-wrap items-center gap-3 text-sm">
+                        <span class="font-semibold text-slate-200">📄 Your resume <span class="text-slate-400 font-normal">(optional, makes questions personal)</span></span>
+                        <label class="cursor-pointer bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg">
+                            Upload PDF / DOCX / TXT
+                            <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md" class="hidden">
+                        </label>
+                        <button id="resume-clear" type="button" class="hidden text-xs text-rose-300 hover:underline">Remove</button>
+                        <span id="resume-status" class="text-xs text-slate-400">No resume added. Questions will use the company material only.</span>
+                    </div>
+                    <details id="resume-details">
+                        <summary class="text-xs text-slate-400 cursor-pointer">View / edit the resume text (or paste it here)</summary>
+                        <textarea id="resume-input" rows="5" placeholder="Paste your resume text here" class="mt-2 w-full bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+                    </details>
+                </div>
+                <button id="start-btn" class="bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold px-5 py-2 rounded-lg text-sm">Start interview</button>
             </div>
-            <p class="text-xs text-slate-400">Modify the fields above anytime. Your next message will use the updated configuration!</p>
+
+            <!-- Session status bar -->
+            <div id="status-bar" class="hidden"><div class="flex flex-wrap items-center gap-2 text-xs">
+                <span id="combo-badge" class="px-2 py-1 rounded bg-slate-700"></span>
+                <span id="level-badge" class="px-2 py-1 rounded bg-indigo-600"></span>
+                <span id="progress-badge" class="px-2 py-1 rounded bg-slate-700"></span>
+                <span id="variant-badge" class="px-2 py-1 rounded bg-slate-700"></span>
+                <button id="end-btn" class="ml-auto px-3 py-1 rounded bg-rose-600 hover:bg-rose-700 font-semibold">End interview</button>
+                <button id="new-btn" class="hidden ml-auto px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-700 font-semibold">New interview</button>
+            </div></div>
         </div>
     </header>
 
     <main id="chat-window" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 max-w-4xl w-full mx-auto">
         <div class="flex gap-3 max-w-[85%]">
-            <div class="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center font-bold shadow">🤖</div>
-            <div class="bg-slate-800 rounded-2xl rounded-tl-none p-4 shadow border border-slate-700/50">
-                <p class="text-sm leading-relaxed text-slate-200">Welcome! Set your target company, position, and preparation link in the panel above, then type your opening greeting to begin.</p>
+            <div class="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center shrink-0">🤖</div>
+            <div class="bg-slate-800 rounded-2xl rounded-tl-none p-4 border border-slate-700/50 text-sm leading-relaxed text-slate-200">
+                Set the company, role and a preparation link, choose a starting difficulty, optionally paste your resume, then click <b>Start interview</b>.
+                Difficulty adapts to your answers across 3 levels. The interview has 5 questions.
             </div>
         </div>
     </main>
 
-    <div id="typing-indicator" class="hidden max-w-4xl w-full mx-auto px-4 md:px-6 pb-2 text-xs text-slate-400 flex items-center gap-2">
+    <div id="typing-indicator" class="hidden"><div class="max-w-4xl w-full mx-auto px-4 md:px-6 pb-2 text-xs text-slate-400 flex items-center gap-2">
         <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce"></span>
         <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce [animation-delay:0.2s]"></span>
         <span class="w-2 h-2 bg-emerald-400 rounded-full animate-bounce [animation-delay:0.4s]"></span>
-        <span>AI is thinking...</span>
-    </div>
+        <span id="typing-text">AI is thinking...</span>
+    </div></div>
 
     <footer class="bg-slate-800 border-t border-slate-700 p-4 sticky bottom-0 shadow-lg">
         <form id="chat-form" class="max-w-4xl w-full mx-auto flex gap-3">
-            <input type="text" id="user-input" autocomplete="off" placeholder="Type your response here..." class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 text-slate-100 placeholder-slate-400 shadow-inner" />
-            <button type="submit" id="send-btn" class="bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold px-6 py-3 rounded-xl text-sm tracking-wide transition shadow-md active:scale-95">Send</button>
+            <input type="text" id="user-input" autocomplete="off" disabled placeholder="Start an interview first..." class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 placeholder-slate-400 disabled:opacity-50" />
+            <button type="submit" id="send-btn" disabled class="bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-bold px-6 py-3 rounded-xl text-sm disabled:opacity-50">Send</button>
         </form>
     </footer>
 
     <script>
-        const chatWindow = document.getElementById('chat-window');
-        const chatForm = document.getElementById('chat-form');
-        const userInput = document.getElementById('user-input');
-        const typingIndicator = document.getElementById('typing-indicator');
+        const $ = (id) => document.getElementById(id);
+        const chatWindow = $('chat-window');
+        let session = null;   // { id, showFeedback }
 
-        const companyInput = document.getElementById('company-input');
-        const positionInput = document.getElementById('position-input');
-        const urlInput = document.getElementById('url-input');
+        function escapeHtml(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
 
-        function appendMessage(sender, text) {
-            const msgRow = document.createElement('div');
-            msgRow.className = `flex gap-3 max-w-[85%] ${sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`;
-            
-            const avatar = document.createElement('div');
-            avatar.className = `w-8 h-8 rounded-full flex items-center justify-center font-bold shrink-0 ${sender === 'user' ? 'bg-slate-600' : 'bg-emerald-600'}`;
-            avatar.innerText = sender === 'user' ? '🧑‍💻' : '🤖';
+        function sourceTag(label) {
+            if (!label) return '';
+            const icon = label.startsWith('Based on your resume') ? '📄' : label.startsWith('Resume') ? '🔗' : '🌐';
+            return `<div class="mb-2 inline-block text-[11px] px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">${icon} ${escapeHtml(label)}</div>`;
+        }
 
-            const msgBubble = document.createElement('div');
-            msgBubble.className = `rounded-2xl p-4 shadow border ${sender === 'user' ? 'bg-emerald-500 text-slate-900 font-medium rounded-tr-none border-emerald-400' : 'bg-slate-800 text-slate-200 rounded-tl-none border-slate-700/50'}`;
-            msgBubble.innerHTML = `<p class="text-sm leading-relaxed">${text.replace(/\n/g, '<br>')}</p>`;
+        function appendMessage(sender, text, extraHtml = '', tagHtml = '') {
+            const row = document.createElement('div');
+            row.className = `flex gap-3 max-w-[85%] ${sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`;
+            row.innerHTML = `
+                <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${sender === 'user' ? 'bg-slate-600' : 'bg-emerald-600'}">${sender === 'user' ? '🧑‍💻' : '🤖'}</div>
+                <div class="rounded-2xl p-4 border ${sender === 'user' ? 'bg-emerald-500 text-slate-900 font-medium rounded-tr-none border-emerald-400' : 'bg-slate-800 text-slate-200 rounded-tl-none border-slate-700/50'}">
+                    ${tagHtml}<p class="text-sm leading-relaxed">${escapeHtml(text).replace(/\n/g, '<br>')}</p>${extraHtml}
+                </div>`;
+            chatWindow.appendChild(row);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return row;
+        }
 
-            msgRow.appendChild(avatar);
-            msgRow.appendChild(msgBubble);
-            chatWindow.appendChild(msgRow);
+        function appendNotice(html) {
+            const div = document.createElement('div');
+            div.className = 'text-center text-xs text-slate-400';
+            div.innerHTML = html;
+            chatWindow.appendChild(div);
             chatWindow.scrollTop = chatWindow.scrollHeight;
         }
 
-        chatForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const message = userInput.value.trim();
-            if (!message) return;
+        function feedbackHtml(ev) {
+            if (!ev || ev.score == null) return '';
+            const color = ev.score >= 8 ? 'bg-emerald-200 text-emerald-900' : ev.score >= 5 ? 'bg-amber-200 text-amber-900' : 'bg-rose-200 text-rose-900';
+            return `<div class="mt-2 text-xs rounded-lg p-2 ${color}">
+                <b>Score ${ev.score}/10</b> · ${escapeHtml(ev.feedback)}
+                ${ev.improvement ? `<br><i>Improve:</i> ${escapeHtml(ev.improvement)}` : ''}</div>`;
+        }
 
-            appendMessage('user', message);
-            userInput.value = '';
+        function matchHtml(m) {
+            if (!m) return '';
+            const list = (arr) => (arr || []).map(x => `<li>${escapeHtml(x)}</li>`).join('');
+            return `<div class="mt-3 text-xs bg-slate-900/60 rounded-lg p-3 border border-slate-700">
+                <b class="text-emerald-300">Resume-role match: ${m.match_score ?? '—'}/100</b>
+                <div class="grid md:grid-cols-3 gap-2 mt-2">
+                    <div><b>Strengths</b><ul class="list-disc ml-4">${list(m.strengths)}</ul></div>
+                    <div><b>Gaps</b><ul class="list-disc ml-4">${list(m.gaps)}</ul></div>
+                    <div><b>Interview focus</b><ul class="list-disc ml-4">${list(m.focus_areas)}</ul></div>
+                </div></div>`;
+        }
 
-            typingIndicator.classList.remove('hidden');
-            chatWindow.scrollTop = chatWindow.scrollHeight;
+        function updateStatus(d) {
+            $('level-badge').textContent = `Level ${d.level} · ${d.level_name}`;
+            $('progress-badge').textContent = `Question ${d.question_number} / ${d.max_questions}`;
+        }
 
-            try {
-                const response = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ 
-                        message: message,
-                        company: companyInput.value.trim(),
-                        position: positionInput.value.trim(),
-                        url: urlInput.value.trim()
-                    })
-                });
+        function setBusy(busy, text = 'AI is thinking...') {
+            $('typing-text').textContent = text;
+            $('typing-indicator').classList.toggle('hidden', !busy);
+            $('send-btn').disabled = busy || !session;
+            $('user-input').disabled = busy || !session;
+        }
 
-                if (!response.ok) throw new Error('Server issue.');
-                const data = await response.json();
-                
-                typingIndicator.classList.add('hidden');
-                appendMessage('ai', data.reply);
+        async function postJSON(url, body) {
+            const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.detail || `Server returned ${res.status}`);
+            return data;
+        }
 
-            } catch (error) {
-                typingIndicator.classList.add('hidden');
-                appendMessage('ai', '⚠️ Error: Could not talk to backend server.');
-                console.error(error);
+        // ---------- resume upload ----------
+        function updateResumeStatus() {
+            const text = $('resume-input').value.trim();
+            if (text) {
+                $('resume-status').innerHTML = `✅ Resume ready (${text.length.toLocaleString()} characters). Questions will mix your resume and the company material.`;
+                $('resume-status').className = 'text-xs text-emerald-300';
+                $('resume-clear').classList.remove('hidden');
+            } else {
+                $('resume-status').textContent = 'No resume added. Questions will use the company material only.';
+                $('resume-status').className = 'text-xs text-slate-400';
+                $('resume-clear').classList.add('hidden');
             }
+        }
+        $('resume-input').addEventListener('input', updateResumeStatus);
+        $('resume-clear').addEventListener('click', () => {
+            $('resume-input').value = ''; $('resume-file').value = ''; updateResumeStatus();
+        });
+        $('resume-file').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            $('resume-status').textContent = `Reading ${file.name}...`;
+            $('resume-status').className = 'text-xs text-slate-300';
+            try {
+                const res = await fetch('/api/resume/parse?filename=' + encodeURIComponent(file.name), {
+                    method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.detail || `Server returned ${res.status}`);
+                $('resume-input').value = data.text;
+                updateResumeStatus();
+                $('resume-status').innerHTML = `✅ ${escapeHtml(file.name)} loaded (${data.chars.toLocaleString()} characters). Check the text below if you like.`;
+            } catch (err) {
+                $('resume-status').textContent = `⚠️ ${err.message}`;
+                $('resume-status').className = 'text-xs text-rose-300';
+                $('resume-file').value = '';
+            }
+        });
+
+        $('start-btn').addEventListener('click', async () => {
+            const company = $('company-input').value.trim();
+            const position = $('position-input').value.trim();
+            if (!company || !position) { alert('Please enter a company and a role.'); return; }
+
+            $('start-btn').disabled = true;
+            setBusy(true, 'Reading the role material and preparing your first question...');
+            try {
+                const d = await postJSON('/api/session/start', {
+                    company, position,
+                    url: $('url-input').value.trim(),
+                    resume: $('resume-input').value.trim(),
+                    start_level: parseInt($('level-input').value, 10)
+                });
+                session = { id: d.session_id, showFeedback: d.show_feedback };
+                $('setup-panel').classList.add('hidden');
+                $('status-bar').classList.remove('hidden');
+                $('end-btn').classList.remove('hidden');
+                $('new-btn').classList.add('hidden');
+                $('combo-badge').textContent = `${company} · ${position}`;
+                $('variant-badge').textContent = d.show_feedback ? 'Mode: live feedback' : 'Mode: feedback at end';
+                updateStatus(d);
+                appendMessage('ai', d.reply, matchHtml(d.match), sourceTag(d.question_source));
+                setBusy(false);
+                $('user-input').placeholder = 'Type your answer...';
+                $('user-input').focus();
+            } catch (err) {
+                setBusy(false);
+                appendMessage('ai', `⚠️ Could not start the interview: ${err.message}`);
+            } finally {
+                $('start-btn').disabled = false;
+            }
+        });
+
+        $('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = $('user-input').value.trim();
+            if (!message || !session) return;
+
+            const userRow = appendMessage('user', message);
+            $('user-input').value = '';
+            setBusy(true, 'Evaluating your answer...');
+            try {
+                const d = await postJSON('/api/chat', { session_id: session.id, message });
+                if (d.show_feedback) {
+                    userRow.querySelector('div:last-child').insertAdjacentHTML('beforeend', feedbackHtml(d.evaluation));
+                }
+                if (d.level_changed) {
+                    appendNotice(`Difficulty adjusted to <b>Level ${d.level} · ${escapeHtml(d.level_name)}</b>`);
+                }
+                updateStatus(d);
+                appendMessage('ai', d.reply, '', sourceTag(d.question_source));
+                if (d.completed) {
+                    appendNotice('✅ Interview complete. See the <a class="underline" href="/analytics" target="_blank">analytics dashboard</a>.');
+                    finishUi();
+                } else {
+                    setBusy(false);
+                    $('user-input').focus();
+                }
+            } catch (err) {
+                setBusy(false);
+                appendMessage('ai', `⚠️ ${err.message}`);
+            }
+        });
+
+        function finishUi() {
+            session = null;
+            setBusy(false);
+            $('user-input').placeholder = 'Interview finished. Click "New interview" to start again.';
+            $('end-btn').classList.add('hidden');
+            $('new-btn').classList.remove('hidden');
+        }
+
+        $('end-btn').addEventListener('click', async () => {
+            if (!session) return;
+            if (!confirm('End this interview early? It will be counted as not completed.')) return;
+            try { await postJSON('/api/session/end', { session_id: session.id }); } catch (e) {}
+            appendNotice('Interview ended early.');
+            finishUi();
+        });
+
+        $('new-btn').addEventListener('click', () => {
+            $('setup-panel').classList.remove('hidden');
+            $('status-bar').classList.add('hidden');
+            chatWindow.innerHTML = '';
+            appendNotice('Set up a new interview above.');
         });
     </script>
 </body>
